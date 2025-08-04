@@ -1,0 +1,187 @@
+-- RS7 Admin System for Prison Life
+-- Developed by ChatGPT
+-- Place this in ServerScriptService
+
+local Admins = {
+    "YourUsername", -- Replace with your admin usernames
+    "AnotherAdmin"
+}
+
+local prefix = "/"
+local commands = {}
+
+-- Helper Functions
+local function isAdmin(player)
+    for _, name in ipairs(Admins) do
+        if player.Name == name then return true end
+    end
+    return false
+end
+
+local function getPlayer(name)
+    if not name then return end
+    name = name:lower()
+    for _, p in ipairs(game.Players:GetPlayers()) do
+        if p.Name:lower():sub(1, #name) == name then
+            return p
+        end
+    end
+end
+
+-- Register Command
+local function registerCommand(name, func, description)
+    commands[prefix .. name] = {func = func, description = description}
+end
+
+-- Command Listener
+game.Players.PlayerAdded:Connect(function(player)
+    player.Chatted:Connect(function(msg)
+        if not isAdmin(player) then return end
+        if msg:sub(1,1) ~= prefix then return end
+
+        local args = msg:split(" ")
+        local cmd = args[1]:lower()
+        table.remove(args,1)
+
+        local command = commands[cmd]
+        if command then
+            pcall(function()
+                command.func(player, unpack(args))
+            end)
+        end
+    end)
+end)
+
+-- === Core Commands === --
+
+registerCommand("cmds", function(p)
+    local msg = "RS7 Commands:\n"
+    for k,v in pairs(commands) do
+        msg = msg .. k .. " - " .. (v.description or "No description") .. "\n"
+    end
+    print(msg)
+end, "Shows all available commands")
+
+registerCommand("kill", function(p, target)
+    local targetPlayer = getPlayer(target)
+    if targetPlayer and targetPlayer.Character and targetPlayer.Character:FindFirstChild("Humanoid") then
+        targetPlayer.Character.Humanoid.Health = 0
+    else
+        p:SendNotification({Title = "RS7 Admin", Text = "Player not found!"})
+    end
+end, "Kills a player by username")
+
+registerCommand("crash", function(p, target)
+    local targetPlayer = getPlayer(target)
+    if targetPlayer then
+        while true do end -- ⚠️ CRASH LOOP - use cautiously!
+    else
+        p:SendNotification({Title = "RS7 Admin", Text = "Player not found!"})
+    end
+end, "Crashes a player's client (dangerous)")
+
+registerCommand("nuke", function(p)
+    for _,plr in pairs(game.Players:GetPlayers()) do
+        if plr.Character and plr.Character:FindFirstChild("Humanoid") then
+            plr.Character.Humanoid.Health = 0
+        end
+    end
+end, "Kills all players")
+
+registerCommand("bring", function(p, target)
+    local targetPlayer = getPlayer(target)
+    if targetPlayer and targetPlayer.Character and p.Character then
+        targetPlayer.Character:SetPrimaryPartCFrame(p.Character:GetPrimaryPartCFrame())
+    else
+        p:SendNotification({Title = "RS7 Admin", Text = "Player not found!"})
+    end
+end, "Brings a player to you")
+
+registerCommand("tp", function(p, target)
+    local targetPlayer = getPlayer(target)
+    if targetPlayer and targetPlayer.Character and p.Character then
+        p.Character:SetPrimaryPartCFrame(targetPlayer.Character:GetPrimaryPartCFrame())
+    else
+        p:SendNotification({Title = "RS7 Admin", Text = "Player not found!"})
+    end
+end, "Teleports you to a player")
+
+registerCommand("speed", function(p, target, amount)
+    local targetPlayer = getPlayer(target)
+    amount = tonumber(amount) or 50
+    if targetPlayer and targetPlayer.Character then
+        local humanoid = targetPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            humanoid.WalkSpeed = amount
+        end
+    else
+        p:SendNotification({Title = "RS7 Admin", Text = "Player not found!"})
+    end
+end, "Sets a player's walk speed")
+
+registerCommand("reset", function(p, target)
+    local targetPlayer = getPlayer(target)
+    if targetPlayer then
+        targetPlayer:LoadCharacter()
+    else
+        p:SendNotification({Title = "RS7 Admin", Text = "Player not found!"})
+    end
+end, "Resets a player")
+
+-- The new /spin command
+registerCommand("spin", function(p, target)
+    local targetPlayer = getPlayer(target)
+    if targetPlayer and targetPlayer.Character and targetPlayer.Character.PrimaryPart then
+        local char = targetPlayer.Character
+        local hrp = char.PrimaryPart
+        local spinTime = 5 -- seconds
+        local spinSpeed = 10 -- degrees per frame (adjust as you like)
+
+        local runService = game:GetService("RunService")
+        local connection
+
+        local startTime = tick()
+        connection = runService.Heartbeat:Connect(function()
+            if tick() - startTime > spinTime then
+                connection:Disconnect()
+                hrp.CFrame = CFrame.new(hrp.Position) -- reset rotation (optional)
+                return
+            end
+            hrp.CFrame = hrp.CFrame * CFrame.Angles(0, math.rad(spinSpeed), 0)
+        end)
+    else
+        p:SendNotification({Title = "RS7 Admin", Text = "Player not found or no character!"})
+    end
+end, "Makes a player spin for 5 seconds")
+
+-- ... Add other commands with getPlayer usage similarly
+
+-- Example: freeze/unfreeze with username
+registerCommand("freeze", function(p, target)
+    local targetPlayer = getPlayer(target)
+    if targetPlayer and targetPlayer.Character then
+        for _, part in pairs(targetPlayer.Character:GetChildren()) do
+            if part:IsA("BasePart") then
+                part.Anchored = true
+            end
+        end
+    else
+        p:SendNotification({Title = "RS7 Admin", Text = "Player not found!"})
+    end
+end, "Freezes a player")
+
+registerCommand("unfreeze", function(p, target)
+    local targetPlayer = getPlayer(target)
+    if targetPlayer and targetPlayer.Character then
+        for _, part in pairs(targetPlayer.Character:GetChildren()) do
+            if part:IsA("BasePart") then
+                part.Anchored = false
+            end
+        end
+    else
+        p:SendNotification({Title = "RS7 Admin", Text = "Player not found!"})
+    end
+end, "Unfreezes a player")
+
+-- (Continue adding the rest of your commands...)
+
